@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tied to You</title><style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{overflow:hidden;background:#141233;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
+canvas{display:block}
+#msg{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;text-align:center;font-weight:600;text-shadow:0 1px 4px #000}
+button{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%;border:2px solid #fff8;background:#fff2;color:#fff;font:700 18px system-ui;touch-action:none}
+#l{left:14px}#r{left:92px}#j{right:14px;background:#e8456b}#g{right:92px}#h{right:14px;bottom:calc(104px + env(safe-area-inset-bottom));width:52px;height:52px}
+#a{display:none;left:50%;transform:translateX(-50%);bottom:45%;width:200px;border-radius:14px;background:#e8456b}
+</style></head><body><canvas id="c"></canvas><div id="msg">Connecting…</div>
+<button id="l">◀</button><button id="r">▶</button><button id="g">Grip</button><button id="j">Jump</button><button id="h">❤</button><button id="a">Climb again</button>
+<script>
+const NAMES=["Kunal","Jaan"], FINAL="Every climb is easier with you. I love you ❤️";
+const $=i=>document.getElementById(i),c=$("c"),x=c.getContext("2d");
+let W,H,S,cam,me=0,plats=[],state,shown,full=false,keys={l:0,r:0,j:0,g:0};
+function fit(){const d=Math.min(devicePixelRatio,2);c.width=innerWidth*d;c.height=innerHeight*d;c.style.width=innerWidth+"px";c.style.height=innerHeight+"px";S=Math.min(c.width/400,c.height/560);W=c.width/S;H=c.height/S}
+addEventListener("resize",fit);fit();
+const ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host);
+ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.full)full=true;else if(d.plats){me=d.id;plats=d.plats}else state=d};
+ws.onclose=()=>{state=null;$("msg").textContent=full?"Two players are already in":"Disconnected. Refresh the page."};
+const send=o=>ws.readyState===1&&ws.send(JSON.stringify(o));
+for(const k in keys){const b=$(k),set=v=>e=>{e.preventDefault();if(keys[k]!==v){keys[k]=v;send(keys)}};
+  b.onpointerdown=set(1);b.onpointerup=b.onpointercancel=b.onlostpointercapture=set(0)}
+$("h").onpointerdown=()=>send({heart:1});$("a").onclick=()=>send({again:1});
+const KEY={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"j"," ":"j",Shift:"g"};
+for(const[ev,v]of[["keydown",1],["keyup",0]])addEventListener(ev,e=>{const k=KEY[e.key];if(k&&keys[k]!==v){keys[k]=v;send(keys)}});
+addEventListener("contextmenu",e=>e.preventDefault());
+const stars=[...Array(70)].map(()=>[Math.random(),Math.random(),Math.random()*1.6+.4]);
+function box(a,b,w,h,col,r=6){x.fillStyle=col;x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);x.fill()}
+function dot(a,b,r,col){x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
+function text(t,a,b,s=14){x.font="bold "+s+"px system-ui";x.textAlign="center";x.fillStyle="#fff";x.fillText(t,a,b)}
+function draw(){requestAnimationFrame(draw);if(!state||!plats.length)return;
+  if(!shown)shown=state.p.map(p=>[p[0],p[1]]);
+  state.p.forEach((p,i)=>{shown[i][0]+=(p[0]-shown[i][0])*.4;shown[i][1]+=(p[1]-shown[i][1])*.4});
+  const goal=shown[me][1]-H*.55;cam=cam===undefined?goal:cam+(goal-cam)*.1;
+  x.setTransform(S,0,0,S,0,0);
+  const h=Math.max(0,Math.min(1,(2000-shown[me][1])/1800)),bg=x.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,`hsl(${245+h*80},50%,${14+h*22}%)`);bg.addColorStop(1,`hsl(${285+h*80},55%,${32+h*30}%)`);x.fillStyle=bg;x.fillRect(0,0,W,H);
+  stars.forEach(([a,b,r])=>dot(a*W,((b*H-cam*.15)%H+H)%H,r,"#fff9"));
+  x.translate((W-400)/2,-cam);
+  plats.forEach(([px,py,w,cp],i)=>{box(px,py+6,w,18,"#4a2f5c");box(px,py,w,11,cp?"#ffcf6b":"#7ed08a");
+    if(cp&&i){const on=i<=state.check;x.shadowBlur=on?25:0;x.shadowColor="#ffd36b";box(px+12,py-30,14,20,on?"#ffe08a":"#777");x.shadowBlur=0;box(px+18,py-10,2,10,"#333")}});
+  const[a,b]=shown.map(p=>[p[0]+12,p[1]+18]),sag=Math.max(0,140-Math.hypot(b[0]-a[0],b[1]-a[1]))*.5;
+  x.strokeStyle="#ff3b5c";x.lineWidth=3;x.beginPath();x.moveTo(...a);x.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+sag,...b);x.stroke();
+  shown.forEach(([px,py],i)=>{const[,,face,grip,heart]=state.p[i];
+    box(px+2,py+13,20,19,i?"#e8456b":"#2f9c8f",7);dot(px+12,py+8,11,"#f2bd93");
+    x.fillStyle="#2a1a14";x.beginPath();x.arc(px+12,py+6,12,Math.PI,0);x.fill();if(i)box(px+(face>0?0:18),py+4,6,18,"#2a1a14",3);
+    dot(px+12+face*3-3,py+9,1.6,"#222");dot(px+12+face*3+4,py+9,1.6,"#222");
+    text(NAMES[i]+(i===me?" (you)":""),px+12,py-10,11);if(grip)text("✊",px+28,py+24);if(heart)text("❤️",px+12,py-28,24)});
+  $("msg").textContent=state.won?FINAL:!state.both?"Waiting for your partner to join…":"Climb together · falls: "+state.falls;
+  $("a").style.display=state.won?"block":"none"}
+draw();
+</script></body></html>
