@@ -1,54 +1,991 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Tied to You</title><style>
-*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-body{overflow:hidden;background:#141233;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
-canvas{display:block}
-#msg{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;text-align:center;font-weight:600;text-shadow:0 1px 4px #000}
-button{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%;border:2px solid #fff8;background:#fff2;color:#fff;font:700 18px system-ui;touch-action:none}
-#l{left:14px}#r{left:92px}#j{right:14px;background:#e8456b}#g{right:92px}#h{right:14px;bottom:calc(104px + env(safe-area-inset-bottom));width:52px;height:52px}
-#a{display:none;left:50%;transform:translateX(-50%);bottom:45%;width:200px;border-radius:14px;background:#e8456b}
-</style></head><body><canvas id="c"></canvas><div id="msg">Connecting…</div>
-<button id="l">◀</button><button id="r">▶</button><button id="g">Grip</button><button id="j">Jump</button><button id="h">❤</button><button id="a">Climb again</button>
+<title>Tied to You</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body {
+    overflow: hidden;
+    background: #141233;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #fff;
+    touch-action: none;
+  }
+  canvas { display: block; }
+  #hud {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  #msg {
+    flex: 1;
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(16, 12, 38, 0.52);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  }
+  #mute {
+    pointer-events: auto;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(16, 12, 38, 0.52);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 15px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  /* Main movement buttons */
+  button.ctrl {
+    position: fixed;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #fff;
+    font: 700 17px system-ui, sans-serif;
+    touch-action: none;
+    transition: transform 0.08s ease, background 0.08s ease;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    z-index: 4;
+  }
+  button.ctrl.active { transform: scale(0.91); background: rgba(255, 255, 255, 0.32); }
+  #l { left: 12px; }
+  #r { left: 88px; }
+  #j {
+    right: 12px;
+    background: rgba(232, 69, 107, 0.86);
+    border-color: rgba(255, 220, 230, 0.8);
+  }
+  #j.active { background: #ff557d; }
+  #g { right: 88px; font-size: 14px; }
+  #g.active { background: rgba(255, 207, 107, 0.6); border-color: #ffcf6b; }
+
+  /* Cute compact interaction bar above Jump/Grip */
+  #emotes {
+    position: fixed;
+    right: 12px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 7px;
+    z-index: 4;
+  }
+  button.em {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 220, 232, 0.52);
+    background: rgba(24, 15, 48, 0.48);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-size: 19px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    touch-action: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    transition: transform 0.1s ease, background 0.1s ease;
+  }
+  button.em:active { transform: scale(0.86); background: rgba(232, 69, 107, 0.55); }
+  #btnKiss { background: rgba(232, 69, 107, 0.38); border-color: rgba(255, 165, 190, 0.78); }
+
+  /* Summit Celebration Card */
+  #winCard {
+    display: none;
+    position: fixed;
+    left: 50%;
+    top: 43%;
+    transform: translate(-50%, -50%);
+    width: min(336px, calc(100vw - 32px));
+    padding: 22px 18px 18px;
+    border-radius: 24px;
+    background: rgba(26, 14, 50, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 210, 225, 0.38);
+    text-align: center;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.48);
+    z-index: 10;
+  }
+  #winCard h1 { font-size: 19px; line-height: 1.38; margin-bottom: 13px; color: #ffeaf0; }
+  #winStats {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin-bottom: 15px;
+    padding: 10px 4px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.82);
+  }
+  #winStats b { display: block; font-size: 15px; color: #ffd36b; margin-bottom: 2px; }
+  #a {
+    width: 100%;
+    height: 46px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #ff4b75, #e8456b);
+    color: #fff;
+    font: 700 16px system-ui, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(232, 69, 107, 0.45);
+  }
+  #a:active { transform: scale(0.97); }
+  @media (min-width: 780px) {
+    #hint {
+      position: fixed;
+      left: 50%;
+      bottom: 12px;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.68);
+      pointer-events: none;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: 779px) { #hint { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="msg">Connecting…</div>
+  <button id="mute" aria-label="Toggle sound">🔊</button>
+</div>
+
+<div id="emotes">
+  <button id="btnWave" class="em" aria-label="Wave" title="Wave (V)">👋</button>
+  <button id="btnHug" class="em" aria-label="Hug" title="Hug (U)">🤗</button>
+  <button id="btnHeart" class="em" aria-label="Heart" title="Heart (H)">❤</button>
+  <button id="btnKiss" class="em" aria-label="Dip Kiss" title="Dip Kiss (K)">💋</button>
+</div>
+
+<button id="l" class="ctrl" aria-label="Left">◀</button>
+<button id="r" class="ctrl" aria-label="Right">▶</button>
+<button id="g" class="ctrl" aria-label="Grip">Grip</button>
+<button id="j" class="ctrl" aria-label="Jump">Jump</button>
+
+<div id="winCard">
+  <h1 id="winNote"></h1>
+  <div id="winStats">
+    <div><b id="stTime">0:00</b>Time</div>
+    <div><b id="stFalls">0</b>Falls</div>
+    <div><b id="stKisses">0</b>Kisses</div>
+    <div><b id="stHugs">0</b>Hugs</div>
+    <div><b id="stHearts">0</b>Hearts</div>
+  </div>
+  <button id="a">Climb again</button>
+</div>
+
+<div id="hint">Move: ← → / A D · Jump/Swing: ↑ / Space / W · Grip: Shift / E · Heart: H · Kiss: K · Hug: U · Wave: V</div>
+
 <script>
-const NAMES=["Kunal","Jaan"], FINAL="Every climb is easier with you. I love you ❤️";
-const $=i=>document.getElementById(i),c=$("c"),x=c.getContext("2d");
-let W,H,S,cam,me=0,plats=[],state,shown,full=false,keys={l:0,r:0,j:0,g:0};
-function fit(){const d=Math.min(devicePixelRatio,2);c.width=innerWidth*d;c.height=innerHeight*d;c.style.width=innerWidth+"px";c.style.height=innerHeight+"px";S=Math.min(c.width/400,c.height/560);W=c.width/S;H=c.height/S}
-addEventListener("resize",fit);fit();
-const ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host);
-ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.full)full=true;else if(d.plats){me=d.id;plats=d.plats}else state=d};
-ws.onclose=()=>{state=null;$("msg").textContent=full?"Two players are already in":"Disconnected. Refresh the page."};
-const send=o=>ws.readyState===1&&ws.send(JSON.stringify(o));
-for(const k in keys){const b=$(k),set=v=>e=>{e.preventDefault();if(keys[k]!==v){keys[k]=v;send(keys)}};
-  b.onpointerdown=set(1);b.onpointerup=b.onpointercancel=b.onlostpointercapture=set(0)}
-$("h").onpointerdown=()=>send({heart:1});$("a").onclick=()=>send({again:1});
-const KEY={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"j"," ":"j",Shift:"g"};
-for(const[ev,v]of[["keydown",1],["keyup",0]])addEventListener(ev,e=>{const k=KEY[e.key];if(k&&keys[k]!==v){keys[k]=v;send(keys)}});
-addEventListener("contextmenu",e=>e.preventDefault());
-const stars=[...Array(70)].map(()=>[Math.random(),Math.random(),Math.random()*1.6+.4]);
-function box(a,b,w,h,col,r=6){x.fillStyle=col;x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);x.fill()}
-function dot(a,b,r,col){x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
-function text(t,a,b,s=14){x.font="bold "+s+"px system-ui";x.textAlign="center";x.fillStyle="#fff";x.fillText(t,a,b)}
-function draw(){requestAnimationFrame(draw);if(!state||!plats.length)return;
-  if(!shown)shown=state.p.map(p=>[p[0],p[1]]);
-  state.p.forEach((p,i)=>{shown[i][0]+=(p[0]-shown[i][0])*.4;shown[i][1]+=(p[1]-shown[i][1])*.4});
-  const goal=shown[me][1]-H*.55;cam=cam===undefined?goal:cam+(goal-cam)*.1;
-  x.setTransform(S,0,0,S,0,0);
-  const h=Math.max(0,Math.min(1,(2000-shown[me][1])/1800)),bg=x.createLinearGradient(0,0,0,H);
-  bg.addColorStop(0,`hsl(${245+h*80},50%,${14+h*22}%)`);bg.addColorStop(1,`hsl(${285+h*80},55%,${32+h*30}%)`);x.fillStyle=bg;x.fillRect(0,0,W,H);
-  stars.forEach(([a,b,r])=>dot(a*W,((b*H-cam*.15)%H+H)%H,r,"#fff9"));
-  x.translate((W-400)/2,-cam);
-  plats.forEach(([px,py,w,cp],i)=>{box(px,py+6,w,18,"#4a2f5c");box(px,py,w,11,cp?"#ffcf6b":"#7ed08a");
-    if(cp&&i){const on=i<=state.check;x.shadowBlur=on?25:0;x.shadowColor="#ffd36b";box(px+12,py-30,14,20,on?"#ffe08a":"#777");x.shadowBlur=0;box(px+18,py-10,2,10,"#333")}});
-  const[a,b]=shown.map(p=>[p[0]+12,p[1]+18]),sag=Math.max(0,140-Math.hypot(b[0]-a[0],b[1]-a[1]))*.5;
-  x.strokeStyle="#ff3b5c";x.lineWidth=3;x.beginPath();x.moveTo(...a);x.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+sag,...b);x.stroke();
-  shown.forEach(([px,py],i)=>{const[,,face,grip,heart]=state.p[i];
-    box(px+2,py+13,20,19,i?"#e8456b":"#2f9c8f",7);dot(px+12,py+8,11,"#f2bd93");
-    x.fillStyle="#2a1a14";x.beginPath();x.arc(px+12,py+6,12,Math.PI,0);x.fill();if(i)box(px+(face>0?0:18),py+4,6,18,"#2a1a14",3);
-    dot(px+12+face*3-3,py+9,1.6,"#222");dot(px+12+face*3+4,py+9,1.6,"#222");
-    text(NAMES[i]+(i===me?" (you)":""),px+12,py-10,11);if(grip)text("✊",px+28,py+24);if(heart)text("❤️",px+12,py-28,24)});
-  $("msg").textContent=state.won?FINAL:!state.both?"Waiting for your partner to join…":"Climb together · falls: "+state.falls;
-  $("a").style.display=state.won?"block":"none"}
-draw();
-</script></body></html>
+const NAMES = ["Kunal", "Jaan"];
+const FINAL = "Every climb is easier with you. I love you ❤️";
+const HOODIE = ["#21968a", "#e8456b"];
+const HOODIE_DARK = ["#156960", "#b82c4e"];
+const SCARF = ["#b8f5ea", "#ffd6e2"];
+const $ = (id) => document.getElementById(id);
+const c = $("c");
+const ctx = c.getContext("2d");
+
+let W = 400, H = 580, S = 1, cam;
+let worldW = 400, maxRope = 148;
+let me = 0, plats = [], state = null, shown = null, full = false;
+let lastEvId = 0, shake = 0, animT = 0;
+let keys = { l: 0, r: 0, j: 0, g: 0 };
+let particles = [], floaters = [], bubbles = [], trail = [];
+let toastText = "", toastTimer = 0;
+const squash = [0, 0]; // landing/jump squash factor per player
+
+// Zero-asset Web Audio synth
+let audioCtx = null, muted = false;
+function unlockAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+}
+function tone(freq, dur = 0.14, type = "sine", vol = 0.08, slideTo = 0, delay = 0) {
+  if (muted || !audioCtx) return;
+  const now = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, now);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(vol, now + 0.016);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.connect(g);
+  g.connect(audioCtx.destination);
+  o.start(now);
+  o.stop(now + dur + 0.025);
+}
+function vibe(pattern) {
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch {}
+}
+const sfx = {
+  jump: () => { tone(260, 0.11, "triangle", 0.06, 480); vibe(10); },
+  swingJump: () => { tone(320, 0.16, "triangle", 0.075, 680); vibe([12, 20, 12]); },
+  land: () => tone(120, 0.07, "sine", 0.04, 70),
+  heart: () => { tone(523, 0.11, "sine", 0.06, 659); tone(659, 0.15, "sine", 0.05, 784, 0.07); vibe(14); },
+  wave: () => { tone(440, 0.09, "sine", 0.05, 554); tone(554, 0.1, "sine", 0.04, 659, 0.08); vibe(10); },
+  hug: () => {
+    [392, 494, 587].forEach((f, i) => tone(f, 0.42, "sine", 0.06, 0, i * 0.05));
+    vibe([25, 35, 25]);
+  },
+  kiss: () => {
+    // Soft romantic chord swell + gentle pop
+    tone(680, 0.08, "sine", 0.07, 420);
+    [523, 659, 784, 988].forEach((f, i) => tone(f, 0.72, "triangle", 0.055, 0, 0.06 + i * 0.06));
+    vibe([20, 40, 35]);
+  },
+  cp: () => { [523, 659, 784].forEach((f, i) => tone(f, 0.28, "triangle", 0.08, 0, i * 0.07)); vibe([20, 40, 20]); },
+  fall: () => { tone(240, 0.26, "sawtooth", 0.04, 110); vibe(35); },
+  win: () => { [523, 659, 784, 988, 1046].forEach((f, i) => tone(f, 0.5, "triangle", 0.09, 0, i * 0.09)); vibe([30, 50, 30, 50, 80]); }
+};
+
+$("mute").onclick = () => {
+  unlockAudio();
+  muted = !muted;
+  $("mute").textContent = muted ? "🔇" : "🔊";
+};
+
+function fit() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  c.width = Math.floor(innerWidth * d);
+  c.height = Math.floor(innerHeight * d);
+  c.style.width = innerWidth + "px";
+  c.style.height = innerHeight + "px";
+  S = Math.min(c.width / worldW, c.height / 580);
+  W = c.width / S;
+  H = c.height / S;
+}
+addEventListener("resize", fit);
+fit();
+
+const wsProto = location.protocol === "https:" ? "wss://" : "ws://";
+const ws = new WebSocket(wsProto + location.host + location.search);
+ws.onmessage = (e) => {
+  const d = JSON.parse(e.data);
+  if (d.full) full = true;
+  else if (d.plats) {
+    me = d.id;
+    plats = d.plats;
+    worldW = d.worldW || 400;
+    maxRope = d.maxRope || 148;
+    fit();
+  } else {
+    state = d;
+    if (d.ev && d.ev.id !== lastEvId) {
+      const firstSync = lastEvId === 0;
+      lastEvId = d.ev.id;
+      if (!firstSync) handleEvent(d.ev);
+    }
+  }
+};
+ws.onclose = () => {
+  state = null;
+  $("msg").textContent = full ? "Two players are already in" : "Disconnected. Refresh to rejoin.";
+};
+const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
+
+// Particles & floaters
+function burst(x, y, count, colors, speed = 150, grav = 240, size = 4) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = speed * (0.35 + Math.random() * 0.75);
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - speed * 0.3,
+      life: 0.55 + Math.random() * 0.65,
+      maxLife: 1.2,
+      col: colors[i % colors.length],
+      size: size * (0.7 + Math.random() * 0.8),
+      grav
+    });
+  }
+}
+function spawnFloater(x, y, glyph, size = 20, vy = -44) {
+  floaters.push({ x: x + (Math.random() - 0.5) * 18, y, vy, life: 1.5, max: 1.5, phase: Math.random() * 6.28, glyph, size });
+}
+function showToast(text) {
+  toastText = text;
+  toastTimer = 2.0;
+}
+
+function handleEvent(ev) {
+  if (ev.type === "jump") {
+    if (ev.who === me) ev.note === "swing" ? sfx.swingJump() : sfx.jump();
+    if (ev.who >= 0) squash[ev.who] = 0.28; // stretch up
+    burst(ev.x, ev.y, ev.note === "swing" ? 12 : 6, ev.note === "swing" ? ["#ff9bb3", "#fff", "#ffd36b"] : ["#ffffffcc", "#ffd36b99"], 85, 110, 2.6);
+  } else if (ev.type === "land") {
+    if (ev.who === me) sfx.land();
+    if (ev.who >= 0) squash[ev.who] = -0.26; // squash down
+    burst(ev.x, ev.y, 4, ["#ffffff99"], 45, 90, 2.2);
+  } else if (ev.type === "heart") {
+    sfx.heart();
+    for (let i = 0; i < 3; i++) spawnFloater(ev.x, ev.y - i * 8, "❤️", 19 + i * 2);
+  } else if (ev.type === "wave") {
+    sfx.wave();
+    if (ev.note) bubbles.push({ who: ev.who, text: ev.note, life: 2.0, max: 2.0 });
+  } else if (ev.type === "hug") {
+    sfx.hug();
+    for (let i = 0; i < 5; i++) spawnFloater(ev.x, ev.y - i * 6, i % 2 ? "✨" : "💛", 17);
+    burst(ev.x, ev.y, 16, ["#ffe08a", "#ffd6e0", "#fff5cc"], 110, 40, 3.2);
+  } else if (ev.type === "kiss") {
+    sfx.kiss();
+    for (let i = 0; i < 6; i++) spawnFloater(ev.x, ev.y - 10 - i * 7, i % 2 ? "💋" : "❤️", 18 + (i % 2) * 3, -38 - i * 4);
+    burst(ev.x, ev.y - 6, 22, ["#ff6b8f", "#ffd36b", "#ffb3c6", "#ffffff"], 120, 60, 3.4);
+  } else if (ev.type === "far") {
+    if (ev.who === me) showToast(ev.note === "kiss" ? "Get closer to kiss 💕" : "Get closer to hug 🤗");
+  } else if (ev.type === "cp") {
+    sfx.cp();
+    burst(ev.x, ev.y, 26, ["#ffe08a", "#ffd36b", "#fff5cc", "#ff9bb3"], 175, 200, 4.2);
+  } else if (ev.type === "fall") {
+    sfx.fall();
+    shake = 10;
+  } else if (ev.type === "win") {
+    sfx.win();
+    for (let i = 0; i < 3; i++) {
+      burst(60 + i * 140, ev.y - 30, 34, ["#ff4b75", "#ffd36b", "#6ef2d6", "#ffffff", "#ff9bb3"], 240, 220, 5);
+    }
+  } else if (ev.type === "start") {
+    particles = [];
+    floaters = [];
+    bubbles = [];
+    trail = [];
+  }
+}
+
+// Controls
+function syncKeys() {
+  send(keys);
+  for (const k in keys) $(k).classList.toggle("active", !!keys[k]);
+}
+for (const k in keys) {
+  const b = $(k);
+  const set = (v) => (e) => {
+    e.preventDefault();
+    unlockAudio();
+    if (keys[k] !== v) {
+      keys[k] = v;
+      syncKeys();
+    }
+  };
+  b.onpointerdown = set(1);
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = set(0);
+}
+const bindEmote = (id, payload) => {
+  $(id).onpointerdown = (e) => { e.preventDefault(); unlockAudio(); send(payload); };
+};
+bindEmote("btnHeart", { heart: 1 });
+bindEmote("btnKiss", { kiss: 1 });
+bindEmote("btnHug", { hug: 1 });
+bindEmote("btnWave", { wave: 1 });
+$("a").onclick = () => { unlockAudio(); send({ again: 1 }); };
+
+const KEY_MAP = {
+  ArrowLeft: "l", a: "l", A: "l",
+  ArrowRight: "r", d: "r", D: "r",
+  ArrowUp: "j", w: "j", W: "j", " ": "j",
+  Shift: "g", e: "g", E: "g"
+};
+const heldByAction = { l: new Set(), r: new Set(), j: new Set(), g: new Set() };
+addEventListener("keydown", (e) => {
+  unlockAudio();
+  if (!e.repeat) {
+    if (e.key === "h" || e.key === "H") return send({ heart: 1 });
+    if (e.key === "k" || e.key === "K") return send({ kiss: 1 });
+    if (e.key === "u" || e.key === "U") return send({ hug: 1 });
+    if (e.key === "v" || e.key === "V") return send({ wave: 1 });
+  }
+  const act = KEY_MAP[e.key];
+  if (!act) return;
+  if (e.key.startsWith("Arrow") || e.key === " ") e.preventDefault();
+  heldByAction[act].add(e.key);
+  if (!keys[act]) { keys[act] = 1; syncKeys(); }
+});
+addEventListener("keyup", (e) => {
+  const act = KEY_MAP[e.key];
+  if (!act) return;
+  heldByAction[act].delete(e.key);
+  const next = heldByAction[act].size > 0 ? 1 : 0;
+  if (keys[act] !== next) { keys[act] = next; syncKeys(); }
+});
+addEventListener("blur", () => {
+  for (const act in heldByAction) { heldByAction[act].clear(); keys[act] = 0; }
+  syncKeys();
+});
+addEventListener("contextmenu", (e) => e.preventDefault());
+
+// Ambient scenery
+const stars = [...Array(80)].map(() => [Math.random(), Math.random(), Math.random() * 1.6 + 0.4, Math.random() * 6.28]);
+const clouds = [...Array(10)].map((_, i) => [Math.random() * 1.2 - 0.1, 220 + i * 190, 82 + Math.random() * 68, 0.08 + Math.random() * 0.09]);
+const fireflies = [...Array(18)].map(() => [Math.random() * 400, 120 + Math.random() * 1900, Math.random() * 6.28, 12 + Math.random() * 16]);
+
+function box(a, b, w, h, col, r = 6) {
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(a, b, w, h, r);
+  else ctx.rect(a, b, w, h);
+  ctx.fill();
+}
+function dot(a, b, r, col) {
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.arc(a, b, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+function label(t, a, b, s = 13, col = "#fff") {
+  ctx.font = `700 ${s}px system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.fillText(t, a, b + 1);
+  ctx.fillStyle = col;
+  ctx.fillText(t, a, b);
+}
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60);
+  return `${m}:${String(sec % 60).padStart(2, "0")}`;
+}
+
+// Detailed cute character renderer (supports rotation/dip-kiss, hug, wave, squash, blush, scarf, ponytail!)
+function drawCharacter(i, cx, feetY, opts = {}) {
+  const face = opts.face ?? 1;
+  const tilt = opts.tilt ?? 0;
+  const vx = opts.vx ?? 0;
+  const vy = opts.vy ?? 0;
+  const grounded = opts.grounded ?? true;
+  const grip = opts.grip ?? false;
+  const wave = opts.wave ?? false;
+  const blush = opts.blush ?? false;
+  const happyEyes = opts.happyEyes ?? false;
+  const kissLips = opts.kissLips ?? false;
+  const armAngle = opts.armAngle ?? 0; // optional front arm pose
+  const sq = opts.squash ?? 0;
+
+  ctx.save();
+  ctx.translate(cx, feetY);
+  ctx.rotate(tilt);
+  ctx.scale(1 - sq * 0.45, 1 + sq * 0.45);
+
+  // Subtle grip aura behind player
+  if (grip) {
+    ctx.strokeStyle = "rgba(255, 207, 107, 0.78)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, -18, 24 + Math.sin(animT * 8) * 2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Animated legs + cute sneakers
+  const runSpeed = grounded ? Math.min(1, Math.abs(vx) / 140) : 0;
+  const legSwing = runSpeed * Math.sin(animT * 18) * 5;
+  const airTuck = !grounded ? Math.min(4, Math.max(-2, vy * 0.008)) : 0;
+
+  // Back leg
+  box(-7 - legSwing * 0.6, -9 - airTuck, 6, 9, "#2d2638", 3);
+  box(-8 - legSwing * 0.6, -3 - airTuck, 8, 3.5, "#f8f3f0", 2);
+  // Front leg
+  box(1 + legSwing * 0.6, -9 - airTuck, 6, 9, "#231d2d", 3);
+  box(0 + legSwing * 0.6, -3 - airTuck, 8, 3.5, "#ffffff", 2);
+
+  // Flowing scarf tail (lags behind horizontal movement)
+  const scarfLag = -face * (5 + Math.min(9, Math.abs(vx) * 0.04)) + Math.sin(animT * 8 + i) * 2.5;
+  ctx.strokeStyle = SCARF[i];
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, -21);
+  ctx.quadraticCurveTo(scarfLag * 0.7, -18 + Math.min(6, Math.abs(vy) * 0.015), scarfLag * 1.45, -13 + Math.sin(animT * 10 + i) * 2);
+  ctx.stroke();
+
+  // Back hair for Jaan (flowing ponytail / long locks that sway!)
+  if (i === 1) {
+    const hairSway = Math.max(-9, Math.min(9, -vx * 0.04)) + (tilt < -0.2 ? -6 : 0) + Math.sin(animT * 5) * 1.5;
+    ctx.fillStyle = "#2b1615";
+    ctx.beginPath();
+    ctx.moveTo(-face * 5, -33);
+    ctx.quadraticCurveTo(-face * 13 + hairSway, -24, -face * 11 + hairSway * 1.2, -13);
+    ctx.quadraticCurveTo(-face * 5, -16, -face * 3, -24);
+    ctx.closePath();
+    ctx.fill();
+    // Cute rose hair bow
+    dot(-face * 7, -34, 3.2, "#ff99b8");
+    dot(-face * 10, -32, 2.6, "#ffd1e0");
+  }
+
+  // Body hoodie with shadow + highlight
+  box(-10, -24, 20, 17, HOODIE[i], 7);
+  box(-10, -24, 7, 17, HOODIE_DARK[i], 5);
+  // Subtle chest heart emblem
+  ctx.font = "7px system-ui";
+  ctx.textAlign = "center";
+  ctx.fillStyle = i ? "#ffe3ec" : "#d0fff7";
+  ctx.fillText("♥", face * 2, -13);
+  // Cozy scarf wrap around neck
+  box(-9, -24, 18, 4.5, SCARF[i], 2.5);
+
+  // Arm (waving, gripping, hugging/kissing, or swinging)
+  ctx.save();
+  ctx.translate(face * 7, -20);
+  if (wave) {
+    ctx.rotate(-face * (2.1 + Math.sin(animT * 18) * 0.45));
+    box(-2.5, -1, 5, 11, HOODIE[i], 2.5);
+    dot(0, 11, 2.7, "#f5c29b");
+  } else if (armAngle !== 0) {
+    ctx.rotate(armAngle);
+    box(-2.5, -1, 5, 12, HOODIE[i], 2.5);
+    dot(0, 11, 2.6, "#f5c29b");
+  } else if (grip) {
+    ctx.rotate(-face * 1.1);
+    box(-2.5, -1, 5, 10, HOODIE[i], 2.5);
+    dot(0, 10, 2.8, "#ffd36b");
+  } else {
+    ctx.rotate(runSpeed * -Math.sin(animT * 18) * 0.55);
+    box(-2.2, -1, 4.5, 9, HOODIE_DARK[i], 2);
+    dot(0, 9, 2.3, "#f5c29b");
+  }
+  ctx.restore();
+
+  // Head
+  dot(0, -32, 11.5, "#f5c29b");
+  // Cute ear
+  dot(-face * 9.5, -31, 2.8, "#e6ae84");
+
+  // Hair cap
+  ctx.fillStyle = i === 0 ? "#241914" : "#2b1615";
+  ctx.beginPath();
+  ctx.arc(0, -34, 12.2, Math.PI * 0.98, Math.PI * 0.02);
+  ctx.fill();
+  if (i === 0) {
+    // Kunal's cute messy hair tufts
+    ctx.beginPath();
+    ctx.moveTo(face * 2, -45);
+    ctx.lineTo(face * 8, -48);
+    ctx.lineTo(face * 10, -40);
+    ctx.fill();
+    box(-11, -37, 4, 8, "#241914", 2);
+  } else {
+    // Jaan's soft side bangs
+    ctx.beginPath();
+    ctx.ellipse(face * 5, -38, 7, 4, face * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Eyes (happy ^ ^, blinking, or cute wide eyes when falling fast)
+  const blink = !happyEyes && Math.sin(animT * 0.85 + i * 3.1) > 0.97;
+  const ex1 = face * 3 - 3.6;
+  const ex2 = face * 3 + 3.6;
+  if (happyEyes) {
+    ctx.strokeStyle = "#2b1b17";
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = "round";
+    for (const ex of [ex1, ex2]) {
+      ctx.beginPath();
+      ctx.arc(ex, -30.5, 2.3, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    }
+  } else if (blink) {
+    box(ex1 - 2, -31, 4, 1.3, "#2b1b17", 1);
+    box(ex2 - 2, -31, 4, 1.3, "#2b1b17", 1);
+  } else {
+    dot(ex1, -31, 1.9, "#221614");
+    dot(ex2, -31, 1.9, "#221614");
+    // Tiny eye sparkle!
+    dot(ex1 + 0.6, -31.8, 0.7, "#fff");
+    dot(ex2 + 0.6, -31.8, 0.7, "#fff");
+    if (i === 1) {
+      // Cute subtle eyelashes
+      ctx.strokeStyle = "#221614";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(ex2 + 1.5, -32.4); ctx.lineTo(ex2 + 3, -33.6);
+      ctx.stroke();
+    }
+  }
+
+  // Rosy blush cheeks
+  ctx.fillStyle = blush ? "rgba(255, 85, 125, 0.62)" : i === 1 ? "rgba(255, 130, 155, 0.38)" : "rgba(255, 140, 150, 0.22)";
+  dot(ex1 - 2.2, -27.8, blush ? 3.1 : 2.3, ctx.fillStyle);
+  dot(ex2 + 2.2, -27.8, blush ? 3.1 : 2.3, ctx.fillStyle);
+
+  // Mouth (kiss, surprised falling "o", or sweet smile)
+  if (kissLips) {
+    dot(face * 6.5, -26.8, 2.0, "#ff4d79");
+  } else if (!grounded && vy > 320) {
+    dot(face * 3, -26.5, 1.8, "#7d3540");
+  } else {
+    ctx.strokeStyle = "#7d3540";
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(face * 3, -28.2, 2.6, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+let lastFrame = performance.now();
+function draw(now) {
+  requestAnimationFrame(draw);
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  animT += dt;
+  for (let i = 0; i < 2; i++) squash[i] *= Math.pow(0.001, dt);
+  if (toastTimer > 0) toastTimer = Math.max(0, toastTimer - dt);
+
+  if (!state || !plats.length) return;
+  if (!shown) shown = state.p.map((p) => [p[0], p[1]]);
+  state.p.forEach((p, i) => {
+    shown[i][0] += (p[0] - shown[i][0]) * 0.42;
+    shown[i][1] += (p[1] - shown[i][1]) * 0.42;
+    // Swing motion trail
+    if (p[10] && Math.hypot(p[6], p[7]) > 120) {
+      trail.push({ x: shown[i][0] + 12, y: shown[i][1] + 20, life: 0.28, col: HOODIE[i] });
+    }
+  });
+
+  const goalCam = shown[me][1] - H * 0.56;
+  cam = cam === undefined ? goalCam : cam + (goalCam - cam) * 0.1;
+
+  let sx = 0, sy = 0;
+  if (shake > 0.2) {
+    sx = (Math.random() - 0.5) * shake;
+    sy = (Math.random() - 0.5) * shake;
+    shake *= 0.84;
+  } else shake = 0;
+
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+
+  // Dynamic twilight -> rose-gold dawn sky
+  const climbH = Math.max(0, Math.min(1, (2000 - shown[me][1]) / 1840));
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, `hsl(${245 + climbH * 85}, 52%, ${12 + climbH * 22}%)`);
+  bg.addColorStop(1, `hsl(${285 + climbH * 85}, 58%, ${28 + climbH * 30}%)`);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Twinkling stars
+  for (const [a, b, r, ph] of stars) {
+    ctx.globalAlpha = (0.4 + 0.5 * Math.sin(animT * 2.1 + ph)) * (1 - climbH * 0.28);
+    dot(a * W, ((b * H - cam * 0.14) % H + H) % H, r, "#fff");
+  }
+  ctx.globalAlpha = 1;
+
+  const offsetX = (W - worldW) / 2;
+  ctx.save();
+  ctx.translate(offsetX + sx, -cam + sy);
+
+  // Soft parallax clouds
+  ctx.fillStyle = `rgba(255, 225, 240, ${0.06 + climbH * 0.08})`;
+  for (const cl of clouds) {
+    const cx = ((cl[0] * worldW + animT * 10 * cl[3]) % (worldW + 220)) - 110;
+    box(cx, cl[1], cl[2], 18, ctx.fillStyle, 9);
+    box(cx + 14, cl[1] - 9, cl[2] * 0.65, 16, ctx.fillStyle, 8);
+  }
+
+  // Soft glowing fireflies
+  for (const [fx, fy, ph, amp] of fireflies) {
+    const alpha = 0.25 + 0.45 * Math.sin(animT * 2.5 + ph);
+    ctx.globalAlpha = alpha;
+    dot(fx + Math.sin(animT * 0.8 + ph) * amp, fy + Math.cos(animT * 0.6 + ph) * 8, 2.2, "#ffe596");
+  }
+  ctx.globalAlpha = 1;
+
+  // Romantic Summit crescent moon & fairy-light arch
+  const topPlat = plats[plats.length - 1];
+  const moonX = worldW / 2, moonY = topPlat[1] - 118;
+  ctx.shadowBlur = 30; ctx.shadowColor = "#ffe8a3";
+  dot(moonX, moonY, 34, "#fff2c2");
+  ctx.shadowBlur = 0;
+  dot(moonX + 11, moonY - 7, 29, `hsl(${245 + climbH * 85}, 52%, ${14 + climbH * 20}%)`);
+
+  // Fairy lights strung between summit lanterns
+  ctx.strokeStyle = "rgba(255, 224, 150, 0.45)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(topPlat[0] + 19, topPlat[1] - 28);
+  ctx.quadraticCurveTo(worldW / 2, topPlat[1] - 66, topPlat[0] + topPlat[2] - 19, topPlat[1] - 28);
+  ctx.stroke();
+  for (let b = 1; b <= 7; b++) {
+    const t = b / 8;
+    const bx = (1 - t) * (topPlat[0] + 19) + t * (topPlat[0] + topPlat[2] - 19);
+    const by = (1 - t) * (1 - t) * (topPlat[1] - 28) + 2 * (1 - t) * t * (topPlat[1] - 66) + t * t * (topPlat[1] - 28);
+    ctx.shadowBlur = 10; ctx.shadowColor = "#ffd36b";
+    dot(bx, by, 3, b % 2 ? "#ffe596" : "#ff9bb3");
+    ctx.shadowBlur = 0;
+  }
+
+  // Platforms & lanterns
+  const nextCpIdx = plats.findIndex((pl, idx) => idx > state.check && pl[3]);
+  plats.forEach(([px, py, w, cp], i) => {
+    const isSummit = i === plats.length - 1;
+    box(px, py + 6, w, 18, "#472c59", 7);
+    box(px, py, w, 11, isSummit ? "#ffd980" : cp ? "#ffcf6b" : "#7ed08a", 6);
+    if (cp) box(px + 6, py + 2, w - 12, 3, "rgba(255,255,255,0.45)", 2);
+    if (cp && i > 0) {
+      const on = i <= state.check;
+      const waitGlow = i === nextCpIdx && state.waitingAt >= 0;
+      const pulse = waitGlow ? 16 + 10 * Math.sin(animT * 6) : on ? 22 : 0;
+      if (pulse > 0) { ctx.shadowBlur = pulse; ctx.shadowColor = waitGlow ? "#ff9bb3" : "#ffd36b"; }
+      box(px + 12, py - 30, 14, 20, on ? "#ffe08a" : waitGlow ? "#ffc7d6" : "#6c6978", 4);
+      ctx.shadowBlur = 0;
+      box(px + 18, py - 10, 2, 10, "#333", 1);
+      if (isSummit) {
+        if (on) { ctx.shadowBlur = 24; ctx.shadowColor = "#ffd36b"; }
+        box(px + w - 26, py - 30, 14, 20, on ? "#ffe08a" : waitGlow ? "#ffc7d6" : "#6c6978", 4);
+        ctx.shadowBlur = 0;
+        box(px + w - 20, py - 10, 2, 10, "#333", 1);
+        label("SUMMIT", px + w / 2, py - 14, 10, on ? "#ffe08a" : "rgba(255,255,255,0.75)");
+      }
+    }
+  });
+
+  // Swing motion trail
+  for (let i = trail.length - 1; i >= 0; i--) {
+    const tr = trail[i];
+    tr.life -= dt;
+    if (tr.life <= 0) { trail.splice(i, 1); continue; }
+    ctx.globalAlpha = tr.life * 1.4;
+    dot(tr.x, tr.y, 4 * (tr.life / 0.28) + 1.5, tr.col);
+  }
+  ctx.globalAlpha = 1;
+
+  // Braided rope with true sag, tension glow, and little heart knot in the center!
+  const aPt = [shown[0][0] + 12, shown[0][1] + 20];
+  const bPt = [shown[1][0] + 12, shown[1][1] + 20];
+  const dist = Math.hypot(bPt[0] - aPt[0], bPt[1] - aPt[1]);
+  const ropeLen = state.rope || maxRope;
+  const sag = Math.max(0, ropeLen - dist) * 0.45;
+  const tension = Math.max(0, Math.min(1, (dist - ropeLen * 0.72) / (ropeLen * 0.28)));
+  const vib = tension > 0.85 ? (Math.random() - 0.5) * 1.5 : 0;
+  const ctrlX = (aPt[0] + bPt[0]) / 2;
+  const ctrlY = (aPt[1] + bPt[1]) / 2 + sag + vib;
+
+  if (tension > 0.75) { ctx.shadowBlur = 10; ctx.shadowColor = "#ff7a96"; }
+  ctx.strokeStyle = tension > 0.75 ? "#ff7a96" : "#ff3b5c";
+  ctx.lineWidth = 3.5 + tension * 0.8;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(aPt[0], aPt[1]);
+  ctx.quadraticCurveTo(ctrlX, ctrlY, bPt[0], bPt[1]);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  // Subtle braided highlight dashes
+  ctx.strokeStyle = "rgba(255, 225, 232, 0.55)";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 6]);
+  ctx.beginPath();
+  ctx.moveTo(aPt[0], aPt[1]);
+  ctx.quadraticCurveTo(ctrlX, ctrlY, bPt[0], bPt[1]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Tiny glowing midpoint knot on the rope
+  const midRx = 0.25 * aPt[0] + 0.5 * ctrlX + 0.25 * bPt[0];
+  const midRy = 0.25 * aPt[1] + 0.5 * ctrlY + 0.25 * bPt[1];
+  dot(midRx, midRy, 3.2, "#ffe0e8");
+
+  // Render players — either normal physics OR cinematic Dip Kiss / Hug!
+  if (state.action && state.action.type === "kiss") {
+    const { t, midX, midY, face } = state.action;
+    // Smooth ease in -> hold kiss -> ease back up
+    const ease = t < 0.28 ? t / 0.28 : t > 0.74 ? (1 - t) / 0.26 : 1;
+    const smooth = ease * ease * (3 - 2 * ease);
+    const feetY = midY + 36;
+
+    // Romantic spotlight glow behind couple
+    const rad = ctx.createRadialGradient(midX, feetY - 22, 6, midX, feetY - 22, 58 + smooth * 14);
+    rad.addColorStop(0, `rgba(255, 160, 195, ${0.42 * smooth})`);
+    rad.addColorStop(1, "rgba(255, 160, 195, 0)");
+    ctx.fillStyle = rad;
+    dot(midX, feetY - 22, 72, rad);
+
+    // Kunal (0) leans forward supporting Jaan's back
+    drawCharacter(0, midX - face * (9 - smooth * 3), feetY, {
+      face,
+      tilt: face * smooth * 0.26,
+      grounded: true,
+      happyEyes: true,
+      blush: true,
+      kissLips: smooth > 0.65,
+      armAngle: -face * (1.2 + smooth * 0.3)
+    });
+    // Jaan (1) leans gracefully BACK into a dramatic romantic dip kiss!
+    drawCharacter(1, midX + face * (8 + smooth * 6), feetY - smooth * 2, {
+      face: -face,
+      tilt: face * smooth * 0.74, // ~42° graceful dip back!
+      grounded: true,
+      happyEyes: true,
+      blush: true,
+      kissLips: smooth > 0.65,
+      armAngle: face * (1.9 + smooth * 0.35) // arm around his neck!
+    });
+    if (smooth > 0.55) label("💋", midX, feetY - 54 - Math.sin(animT * 6) * 3, 20);
+  } else if (state.action && state.action.type === "hug") {
+    const { t, midX, midY, face } = state.action;
+    const ease = t < 0.22 ? t / 0.22 : t > 0.78 ? (1 - t) / 0.22 : 1;
+    const sway = Math.sin(animT * 6) * 0.08 * ease;
+    const feetY = midY + 36;
+    const rad = ctx.createRadialGradient(midX, feetY - 20, 4, midX, feetY - 20, 48);
+    rad.addColorStop(0, `rgba(255, 224, 140, ${0.35 * ease})`);
+    rad.addColorStop(1, "rgba(255, 224, 140, 0)");
+    dot(midX, feetY - 20, 48, rad);
+    drawCharacter(0, midX - face * 6.5, feetY, { face, tilt: face * 0.14 * ease + sway, happyEyes: true, blush: true, armAngle: -face * 1.45 });
+    drawCharacter(1, midX + face * 6.5, feetY, { face: -face, tilt: -face * 0.14 * ease + sway, happyEyes: true, blush: true, armAngle: face * 1.45 });
+    label("🤗", midX, feetY - 54, 18);
+  } else {
+    shown.forEach(([px, py], i) => {
+      const [, , face, grip, , grounded, vx, vy, wave, blush, swing] = state.p[i];
+      // Slight dynamic lean when running or swinging on the rope!
+      const tilt = swing ? Math.max(-0.45, Math.min(0.45, -vx * 0.0014)) : Math.max(-0.14, Math.min(0.14, vx * 0.00055));
+      drawCharacter(i, px + 12, py + 36, {
+        face,
+        tilt,
+        vx,
+        vy,
+        grounded: !!grounded,
+        grip: !!grip,
+        wave: !!wave,
+        blush: !!blush,
+        squash: squash[i]
+      });
+      label(NAMES[i] + (i === me ? " (you)" : ""), px + 12, py - 12, 11);
+      if (grip) label("✊", px + 29, py + 24, 12);
+    });
+  }
+
+  // Speech bubbles (from Wave button)
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const bb = bubbles[i];
+    bb.life -= dt;
+    if (bb.life <= 0) { bubbles.splice(i, 1); continue; }
+    const [bx, by] = shown[bb.who];
+    ctx.globalAlpha = Math.min(1, bb.life * 2.2);
+    const tw = Math.max(54, bb.text.length * 7.2 + 16);
+    box(bx + 12 - tw / 2, by - 46, tw, 22, "#fff", 10);
+    label(bb.text, bx + 12, by - 31, 11, "#2a1638");
+  }
+  ctx.globalAlpha = 1;
+
+  // Floating hearts / kisses / sparkles
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i];
+    f.life -= dt;
+    if (f.life <= 0) { floaters.splice(i, 1); continue; }
+    f.y += f.vy * dt;
+    const fx = f.x + Math.sin(animT * 6 + f.phase) * 6;
+    ctx.globalAlpha = Math.max(0, f.life / f.max);
+    label(f.glyph, fx, f.y, f.size);
+  }
+  ctx.globalAlpha = 1;
+
+  // Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.life -= dt;
+    if (pt.life <= 0) { particles.splice(i, 1); continue; }
+    pt.vy += pt.grav * dt;
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    dot(pt.x, pt.y, pt.size, pt.col);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Right-edge mini climb progress bar
+  const barX = W - 12;
+  const barTop = 62;
+  const barBot = H - 160;
+  const barH = barBot - barTop;
+  if (barH > 80) {
+    box(barX - 2, barTop, 4, barH, "rgba(255,255,255,0.22)", 2);
+    plats.forEach(([, py, , cp], i) => {
+      if (!cp || i === 0) return;
+      const t = Math.max(0, Math.min(1, (2000 - py) / 1840));
+      dot(barX, barBot - t * barH, 3.2, i <= state.check ? "#ffe08a" : "rgba(255,255,255,0.45)");
+    });
+    shown.forEach(([, py], i) => {
+      const t = Math.max(0, Math.min(1, (2000 - py) / 1840));
+      dot(barX, barBot - t * barH, 4.5, HOODIE[i]);
+    });
+  }
+
+  // Toast nudge
+  if (toastTimer > 0) {
+    ctx.globalAlpha = Math.min(1, toastTimer * 2);
+    box(W / 2 - 96, 60, 192, 30, "rgba(24, 14, 46, 0.8)", 15);
+    label(toastText, W / 2, 79, 12.5, "#ffe6ee");
+    ctx.globalAlpha = 1;
+  }
+
+  // HUD / End card
+  if (state.won) {
+    $("msg").textContent = "Summit reached together! ✨";
+    $("winNote").textContent = FINAL;
+    $("stTime").textContent = fmtTime(state.elapsed || 0);
+    $("stFalls").textContent = state.falls;
+    $("stKisses").textContent = state.kisses || 0;
+    $("stHugs").textContent = state.hugs || 0;
+    $("stHearts").textContent = state.hearts || 0;
+    $("winCard").style.display = "block";
+  } else {
+    $("winCard").style.display = "none";
+    if (!state.both) {
+      $("msg").textContent = `You're ${NAMES[me]} · waiting for ${NAMES[1 - me]}…`;
+    } else if (state.p[me][10]) {
+      $("msg").textContent = "Swing! Press Jump to launch up ✨";
+    } else if (state.waitingAt === me) {
+      $("msg").textContent = `Waiting for ${NAMES[1 - me]} at the lantern…`;
+    } else if (state.waitingAt === 1 - me) {
+      $("msg").textContent = `${NAMES[1 - me]} is waiting at the lantern!`;
+    } else {
+      $("msg").textContent = `Falls: ${state.falls} · ${fmtTime(state.elapsed || 0)}`;
+    }
+  }
+}
+
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
