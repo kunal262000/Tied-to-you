@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Tied to You</title>
+<title>Tied to You v4</title>
 <style>
   * {
     margin: 0;
@@ -24,45 +24,62 @@
   #hud {
     position: fixed;
     top: calc(10px + env(safe-area-inset-top));
-    left: 12px;
-    right: 12px;
+    left: 10px;
+    right: 10px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     pointer-events: none;
     z-index: 5;
   }
   #msg {
     flex: 1;
     text-align: center;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
-    line-height: 1.3;
-    padding: 7px 12px;
+    line-height: 1.25;
+    padding: 7px 11px;
     border-radius: 999px;
-    background: rgba(16, 12, 38, 0.52);
+    background: rgba(16, 12, 38, 0.56);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
   }
-  #mute {
+  .hudBtn {
     pointer-events: auto;
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
-    border-radius: 50%;
+    height: 35px;
+    padding: 0 10px;
+    border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.28);
-    background: rgba(16, 12, 38, 0.52);
+    background: rgba(16, 12, 38, 0.56);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     color: #fff;
-    font-size: 15px;
+    font-size: 12.5px;
+    font-weight: 600;
     display: grid;
     place-items: center;
     cursor: pointer;
+    white-space: nowrap;
   }
-  /* Main movement buttons */
+  #mute { width: 35px; padding: 0; font-size: 15px; }
+  #invite {
+    display: none;
+    background: rgba(232, 69, 107, 0.72);
+    border-color: rgba(255, 210, 224, 0.65);
+  }
+  #ver {
+    position: fixed;
+    left: 10px;
+    top: calc(52px + env(safe-area-inset-top));
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.38);
+    pointer-events: none;
+    z-index: 4;
+  }
+  /* Movement controls */
   button.ctrl {
     position: fixed;
     bottom: calc(18px + env(safe-area-inset-bottom));
@@ -85,14 +102,14 @@
   #r { left: 88px; }
   #j {
     right: 12px;
-    background: rgba(232, 69, 107, 0.86);
-    border-color: rgba(255, 220, 230, 0.8);
+    background: rgba(232, 69, 107, 0.88);
+    border-color: rgba(255, 220, 230, 0.82);
   }
   #j.active { background: #ff557d; }
   #g { right: 88px; font-size: 14px; }
   #g.active { background: rgba(255, 207, 107, 0.6); border-color: #ffcf6b; }
 
-  /* Cute compact interaction bar above Jump/Grip */
+  /* Interaction bar right above Grip & Jump */
   #emotes {
     position: fixed;
     right: 12px;
@@ -105,8 +122,8 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    border: 1.5px solid rgba(255, 220, 232, 0.52);
-    background: rgba(24, 15, 48, 0.48);
+    border: 1.5px solid rgba(255, 220, 232, 0.55);
+    background: rgba(24, 15, 48, 0.54);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     font-size: 19px;
@@ -117,8 +134,33 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
     transition: transform 0.1s ease, background 0.1s ease;
   }
-  button.em:active { transform: scale(0.86); background: rgba(232, 69, 107, 0.55); }
-  #btnKiss { background: rgba(232, 69, 107, 0.38); border-color: rgba(255, 165, 190, 0.78); }
+  button.em:active { transform: scale(0.86); background: rgba(232, 69, 107, 0.58); }
+  #btnKiss { background: rgba(232, 69, 107, 0.46); border-color: rgba(255, 168, 195, 0.88); }
+
+  /* Floating banner for zone names & collected love notes */
+  #banner {
+    position: fixed;
+    left: 50%;
+    top: calc(58px + env(safe-area-inset-top));
+    transform: translateX(-50%);
+    max-width: min(320px, calc(100vw - 32px));
+    padding: 8px 16px;
+    border-radius: 16px;
+    background: rgba(24, 14, 48, 0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 212, 160, 0.48);
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffe8ee;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+    z-index: 8;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  #banner.show { opacity: 1; }
 
   /* Summit Celebration Card */
   #winCard {
@@ -127,30 +169,30 @@
     left: 50%;
     top: 43%;
     transform: translate(-50%, -50%);
-    width: min(336px, calc(100vw - 32px));
+    width: min(344px, calc(100vw - 28px));
     padding: 22px 18px 18px;
     border-radius: 24px;
-    background: rgba(26, 14, 50, 0.84);
+    background: rgba(26, 14, 50, 0.86);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 210, 225, 0.38);
+    border: 1px solid rgba(255, 210, 225, 0.4);
     text-align: center;
-    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.48);
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.5);
     z-index: 10;
   }
   #winCard h1 { font-size: 19px; line-height: 1.38; margin-bottom: 13px; color: #ffeaf0; }
   #winStats {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 4px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px 4px;
     margin-bottom: 15px;
-    padding: 10px 4px;
+    padding: 11px 6px;
     border-radius: 14px;
     background: rgba(255, 255, 255, 0.08);
-    font-size: 10.5px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.82);
   }
-  #winStats b { display: block; font-size: 15px; color: #ffd36b; margin-bottom: 2px; }
+  #winStats b { display: block; font-size: 15px; color: #ffd36b; margin-bottom: 1px; }
   #a {
     width: 100%;
     height: 46px;
@@ -184,8 +226,11 @@
 
 <div id="hud">
   <div id="msg">Connecting…</div>
-  <button id="mute" aria-label="Toggle sound">🔊</button>
+  <button id="invite" class="hudBtn">Copy link</button>
+  <button id="mute" class="hudBtn" aria-label="Toggle sound">🔊</button>
 </div>
+<div id="ver">v4</div>
+<div id="banner"></div>
 
 <div id="emotes">
   <button id="btnWave" class="em" aria-label="Wave" title="Wave (V)">👋</button>
@@ -204,6 +249,7 @@
   <div id="winStats">
     <div><b id="stTime">0:00</b>Time</div>
     <div><b id="stFalls">0</b>Falls</div>
+    <div><b id="stNotes">0/6</b>Notes</div>
     <div><b id="stKisses">0</b>Kisses</div>
     <div><b id="stHugs">0</b>Hugs</div>
     <div><b id="stHearts">0</b>Hearts</div>
@@ -225,14 +271,14 @@ const ctx = c.getContext("2d");
 
 let W = 400, H = 580, S = 1, cam;
 let worldW = 400, maxRope = 148;
-let me = 0, plats = [], state = null, shown = null, full = false;
+let me = 0, state = null, shown = null, full = false;
 let lastEvId = 0, shake = 0, animT = 0;
 let keys = { l: 0, r: 0, j: 0, g: 0 };
 let particles = [], floaters = [], bubbles = [], trail = [];
-let toastText = "", toastTimer = 0;
-const squash = [0, 0]; // landing/jump squash factor per player
+let bannerTimer = 0;
+const squash = [0, 0];
 
-// Zero-asset Web Audio synth
+// Web Audio SFX
 let audioCtx = null, muted = false;
 function unlockAudio() {
   if (!audioCtx) {
@@ -263,15 +309,14 @@ function vibe(pattern) {
 const sfx = {
   jump: () => { tone(260, 0.11, "triangle", 0.06, 480); vibe(10); },
   swingJump: () => { tone(320, 0.16, "triangle", 0.075, 680); vibe([12, 20, 12]); },
+  bounce: () => { tone(220, 0.22, "sine", 0.09, 640); vibe([15, 18, 20]); },
+  crumble: () => { tone(180, 0.18, "sawtooth", 0.035, 90); vibe(18); },
   land: () => tone(120, 0.07, "sine", 0.04, 70),
+  note: () => { [587, 740, 880].forEach((f, i) => tone(f, 0.24, "sine", 0.07, 0, i * 0.06)); vibe([15, 25, 15]); },
   heart: () => { tone(523, 0.11, "sine", 0.06, 659); tone(659, 0.15, "sine", 0.05, 784, 0.07); vibe(14); },
   wave: () => { tone(440, 0.09, "sine", 0.05, 554); tone(554, 0.1, "sine", 0.04, 659, 0.08); vibe(10); },
-  hug: () => {
-    [392, 494, 587].forEach((f, i) => tone(f, 0.42, "sine", 0.06, 0, i * 0.05));
-    vibe([25, 35, 25]);
-  },
+  hug: () => { [392, 494, 587].forEach((f, i) => tone(f, 0.42, "sine", 0.06, 0, i * 0.05)); vibe([25, 35, 25]); },
   kiss: () => {
-    // Soft romantic chord swell + gentle pop
     tone(680, 0.08, "sine", 0.07, 420);
     [523, 659, 784, 988].forEach((f, i) => tone(f, 0.72, "triangle", 0.055, 0, 0.06 + i * 0.06));
     vibe([20, 40, 35]);
@@ -281,11 +326,25 @@ const sfx = {
   win: () => { [523, 659, 784, 988, 1046].forEach((f, i) => tone(f, 0.5, "triangle", 0.09, 0, i * 0.09)); vibe([30, 50, 30, 50, 80]); }
 };
 
-$("mute").onclick = () => {
-  unlockAudio();
-  muted = !muted;
-  $("mute").textContent = muted ? "🔇" : "🔊";
+$("mute").onclick = () => { unlockAudio(); muted = !muted; $("mute").textContent = muted ? "🔇" : "🔊"; };
+
+$("invite").onclick = async () => {
+  const partnerSlug = me === 0 ? "jaan" : "kunal";
+  const url = `${location.origin}${location.pathname}?p=${partnerSlug}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    showBanner(`Link copied for ${NAMES[1 - me]}! 💕`, 2.2);
+  } catch {
+    showBanner(`Share: ${url}`, 3.5);
+  }
 };
+
+function showBanner(text, dur = 2.6) {
+  const b = $("banner");
+  b.textContent = text;
+  b.classList.add("show");
+  bannerTimer = dur;
+}
 
 function fit() {
   const d = Math.min(devicePixelRatio || 1, 2);
@@ -300,31 +359,43 @@ function fit() {
 addEventListener("resize", fit);
 fit();
 
-const wsProto = location.protocol === "https:" ? "wss://" : "ws://";
-const ws = new WebSocket(wsProto + location.host + location.search);
-ws.onmessage = (e) => {
-  const d = JSON.parse(e.data);
-  if (d.full) full = true;
-  else if (d.plats) {
-    me = d.id;
-    plats = d.plats;
-    worldW = d.worldW || 400;
-    maxRope = d.maxRope || 148;
-    fit();
-  } else {
+// Auto-reconnecting WebSocket (handles mobile Wi-Fi/4G blips!)
+let ws = null;
+let reconnectTimer = null;
+function connect() {
+  if (full) return;
+  const wsProto = location.protocol === "https:" ? "wss://" : "ws://";
+  ws = new WebSocket(wsProto + location.host + location.search);
+  ws.onmessage = (e) => {
+    const d = JSON.parse(e.data);
+    if (d.full) {
+      full = true;
+      $("msg").textContent = "Two players are already in";
+      return;
+    }
+    if (d.worldW) {
+      me = d.id;
+      worldW = d.worldW;
+      maxRope = d.maxRope || 148;
+      fit();
+      return;
+    }
     state = d;
     if (d.ev && d.ev.id !== lastEvId) {
       const firstSync = lastEvId === 0;
       lastEvId = d.ev.id;
       if (!firstSync) handleEvent(d.ev);
     }
-  }
-};
-ws.onclose = () => {
-  state = null;
-  $("msg").textContent = full ? "Two players are already in" : "Disconnected. Refresh to rejoin.";
-};
-const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
+  };
+  ws.onclose = () => {
+    if (full) return;
+    $("msg").textContent = "Reconnecting…";
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(connect, 1200);
+  };
+}
+connect();
+const send = (o) => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
 
 // Particles & floaters
 function burst(x, y, count, colors, speed = 150, grav = 240, size = 4) {
@@ -346,19 +417,27 @@ function burst(x, y, count, colors, speed = 150, grav = 240, size = 4) {
 function spawnFloater(x, y, glyph, size = 20, vy = -44) {
   floaters.push({ x: x + (Math.random() - 0.5) * 18, y, vy, life: 1.5, max: 1.5, phase: Math.random() * 6.28, glyph, size });
 }
-function showToast(text) {
-  toastText = text;
-  toastTimer = 2.0;
-}
 
 function handleEvent(ev) {
   if (ev.type === "jump") {
     if (ev.who === me) ev.note === "swing" ? sfx.swingJump() : sfx.jump();
-    if (ev.who >= 0) squash[ev.who] = 0.28; // stretch up
+    if (ev.who >= 0) squash[ev.who] = 0.28;
     burst(ev.x, ev.y, ev.note === "swing" ? 12 : 6, ev.note === "swing" ? ["#ff9bb3", "#fff", "#ffd36b"] : ["#ffffffcc", "#ffd36b99"], 85, 110, 2.6);
+  } else if (ev.type === "bounce") {
+    sfx.bounce();
+    if (ev.who >= 0) squash[ev.who] = 0.36;
+    burst(ev.x, ev.y, 14, ["#ffcce0", "#fff", "#ff99bb"], 130, 140, 3.5);
+  } else if (ev.type === "crumble") {
+    sfx.crumble();
+    burst(ev.x, ev.y, 12, ["#a38ca8", "#6d5575", "#d9c8de"], 110, 280, 3.8);
+  } else if (ev.type === "note") {
+    sfx.note();
+    burst(ev.x, ev.y, 20, ["#ffe08a", "#ff9bb3", "#fff"], 140, 80, 3.4);
+    spawnFloater(ev.x, ev.y, "💌", 22, -40);
+    if (ev.note) showBanner(`💌 ${ev.note}`, 3.4);
   } else if (ev.type === "land") {
     if (ev.who === me) sfx.land();
-    if (ev.who >= 0) squash[ev.who] = -0.26; // squash down
+    if (ev.who >= 0) squash[ev.who] = -0.26;
     burst(ev.x, ev.y, 4, ["#ffffff99"], 45, 90, 2.2);
   } else if (ev.type === "heart") {
     sfx.heart();
@@ -375,23 +454,19 @@ function handleEvent(ev) {
     for (let i = 0; i < 6; i++) spawnFloater(ev.x, ev.y - 10 - i * 7, i % 2 ? "💋" : "❤️", 18 + (i % 2) * 3, -38 - i * 4);
     burst(ev.x, ev.y - 6, 22, ["#ff6b8f", "#ffd36b", "#ffb3c6", "#ffffff"], 120, 60, 3.4);
   } else if (ev.type === "far") {
-    if (ev.who === me) showToast(ev.note === "kiss" ? "Get closer to kiss 💕" : "Get closer to hug 🤗");
+    if (ev.who === me) showBanner(ev.note === "kiss" ? "Get closer to kiss 💕" : "Get closer to hug 🤗", 1.9);
   } else if (ev.type === "cp") {
     sfx.cp();
     burst(ev.x, ev.y, 26, ["#ffe08a", "#ffd36b", "#fff5cc", "#ff9bb3"], 175, 200, 4.2);
+    if (ev.note) showBanner(`✨ ${ev.note}`, 2.6);
   } else if (ev.type === "fall") {
     sfx.fall();
     shake = 10;
   } else if (ev.type === "win") {
     sfx.win();
-    for (let i = 0; i < 3; i++) {
-      burst(60 + i * 140, ev.y - 30, 34, ["#ff4b75", "#ffd36b", "#6ef2d6", "#ffffff", "#ff9bb3"], 240, 220, 5);
-    }
+    for (let i = 0; i < 3; i++) burst(60 + i * 140, ev.y - 30, 34, ["#ff4b75", "#ffd36b", "#6ef2d6", "#ffffff", "#ff9bb3"], 240, 220, 5);
   } else if (ev.type === "start") {
-    particles = [];
-    floaters = [];
-    bubbles = [];
-    trail = [];
+    particles = []; floaters = []; bubbles = []; trail = [];
   }
 }
 
@@ -403,12 +478,8 @@ function syncKeys() {
 for (const k in keys) {
   const b = $(k);
   const set = (v) => (e) => {
-    e.preventDefault();
-    unlockAudio();
-    if (keys[k] !== v) {
-      keys[k] = v;
-      syncKeys();
-    }
+    e.preventDefault(); unlockAudio();
+    if (keys[k] !== v) { keys[k] = v; syncKeys(); }
   };
   b.onpointerdown = set(1);
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = set(0);
@@ -459,7 +530,8 @@ addEventListener("contextmenu", (e) => e.preventDefault());
 // Ambient scenery
 const stars = [...Array(80)].map(() => [Math.random(), Math.random(), Math.random() * 1.6 + 0.4, Math.random() * 6.28]);
 const clouds = [...Array(10)].map((_, i) => [Math.random() * 1.2 - 0.1, 220 + i * 190, 82 + Math.random() * 68, 0.08 + Math.random() * 0.09]);
-const fireflies = [...Array(18)].map(() => [Math.random() * 400, 120 + Math.random() * 1900, Math.random() * 6.28, 12 + Math.random() * 16]);
+const fireflies = [...Array(20)].map(() => [Math.random() * 400, 120 + Math.random() * 1900, Math.random() * 6.28, 12 + Math.random() * 16]);
+const skyLanterns = [...Array(8)].map((_, i) => [35 + (i * 48) % 340, 620 + (i * 110) % 520, Math.random() * 6.28]);
 
 function box(a, b, w, h, col, r = 6) {
   ctx.fillStyle = col;
@@ -487,7 +559,6 @@ function fmtTime(sec) {
   return `${m}:${String(sec % 60).padStart(2, "0")}`;
 }
 
-// Detailed cute character renderer (supports rotation/dip-kiss, hug, wave, squash, blush, scarf, ponytail!)
 function drawCharacter(i, cx, feetY, opts = {}) {
   const face = opts.face ?? 1;
   const tilt = opts.tilt ?? 0;
@@ -499,7 +570,7 @@ function drawCharacter(i, cx, feetY, opts = {}) {
   const blush = opts.blush ?? false;
   const happyEyes = opts.happyEyes ?? false;
   const kissLips = opts.kissLips ?? false;
-  const armAngle = opts.armAngle ?? 0; // optional front arm pose
+  const armAngle = opts.armAngle ?? 0;
   const sq = opts.squash ?? 0;
 
   ctx.save();
@@ -507,7 +578,6 @@ function drawCharacter(i, cx, feetY, opts = {}) {
   ctx.rotate(tilt);
   ctx.scale(1 - sq * 0.45, 1 + sq * 0.45);
 
-  // Subtle grip aura behind player
   if (grip) {
     ctx.strokeStyle = "rgba(255, 207, 107, 0.78)";
     ctx.lineWidth = 2.5;
@@ -516,19 +586,15 @@ function drawCharacter(i, cx, feetY, opts = {}) {
     ctx.stroke();
   }
 
-  // Animated legs + cute sneakers
   const runSpeed = grounded ? Math.min(1, Math.abs(vx) / 140) : 0;
   const legSwing = runSpeed * Math.sin(animT * 18) * 5;
   const airTuck = !grounded ? Math.min(4, Math.max(-2, vy * 0.008)) : 0;
 
-  // Back leg
   box(-7 - legSwing * 0.6, -9 - airTuck, 6, 9, "#2d2638", 3);
   box(-8 - legSwing * 0.6, -3 - airTuck, 8, 3.5, "#f8f3f0", 2);
-  // Front leg
   box(1 + legSwing * 0.6, -9 - airTuck, 6, 9, "#231d2d", 3);
   box(0 + legSwing * 0.6, -3 - airTuck, 8, 3.5, "#ffffff", 2);
 
-  // Flowing scarf tail (lags behind horizontal movement)
   const scarfLag = -face * (5 + Math.min(9, Math.abs(vx) * 0.04)) + Math.sin(animT * 8 + i) * 2.5;
   ctx.strokeStyle = SCARF[i];
   ctx.lineWidth = 4;
@@ -538,9 +604,8 @@ function drawCharacter(i, cx, feetY, opts = {}) {
   ctx.quadraticCurveTo(scarfLag * 0.7, -18 + Math.min(6, Math.abs(vy) * 0.015), scarfLag * 1.45, -13 + Math.sin(animT * 10 + i) * 2);
   ctx.stroke();
 
-  // Back hair for Jaan (flowing ponytail / long locks that sway!)
   if (i === 1) {
-    const hairSway = Math.max(-9, Math.min(9, -vx * 0.04)) + (tilt < -0.2 ? -6 : 0) + Math.sin(animT * 5) * 1.5;
+    const hairSway = Math.max(-9, Math.min(9, -vx * 0.04)) + (tilt > 0.2 ? -6 : 0) + Math.sin(animT * 5) * 1.5;
     ctx.fillStyle = "#2b1615";
     ctx.beginPath();
     ctx.moveTo(-face * 5, -33);
@@ -548,23 +613,18 @@ function drawCharacter(i, cx, feetY, opts = {}) {
     ctx.quadraticCurveTo(-face * 5, -16, -face * 3, -24);
     ctx.closePath();
     ctx.fill();
-    // Cute rose hair bow
     dot(-face * 7, -34, 3.2, "#ff99b8");
     dot(-face * 10, -32, 2.6, "#ffd1e0");
   }
 
-  // Body hoodie with shadow + highlight
   box(-10, -24, 20, 17, HOODIE[i], 7);
   box(-10, -24, 7, 17, HOODIE_DARK[i], 5);
-  // Subtle chest heart emblem
   ctx.font = "7px system-ui";
   ctx.textAlign = "center";
   ctx.fillStyle = i ? "#ffe3ec" : "#d0fff7";
   ctx.fillText("♥", face * 2, -13);
-  // Cozy scarf wrap around neck
   box(-9, -24, 18, 4.5, SCARF[i], 2.5);
 
-  // Arm (waving, gripping, hugging/kissing, or swinging)
   ctx.save();
   ctx.translate(face * 7, -20);
   if (wave) {
@@ -586,32 +646,24 @@ function drawCharacter(i, cx, feetY, opts = {}) {
   }
   ctx.restore();
 
-  // Head
   dot(0, -32, 11.5, "#f5c29b");
-  // Cute ear
   dot(-face * 9.5, -31, 2.8, "#e6ae84");
 
-  // Hair cap
   ctx.fillStyle = i === 0 ? "#241914" : "#2b1615";
   ctx.beginPath();
   ctx.arc(0, -34, 12.2, Math.PI * 0.98, Math.PI * 0.02);
   ctx.fill();
   if (i === 0) {
-    // Kunal's cute messy hair tufts
     ctx.beginPath();
-    ctx.moveTo(face * 2, -45);
-    ctx.lineTo(face * 8, -48);
-    ctx.lineTo(face * 10, -40);
+    ctx.moveTo(face * 2, -45); ctx.lineTo(face * 8, -48); ctx.lineTo(face * 10, -40);
     ctx.fill();
     box(-11, -37, 4, 8, "#241914", 2);
   } else {
-    // Jaan's soft side bangs
     ctx.beginPath();
     ctx.ellipse(face * 5, -38, 7, 4, face * 0.35, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Eyes (happy ^ ^, blinking, or cute wide eyes when falling fast)
   const blink = !happyEyes && Math.sin(animT * 0.85 + i * 3.1) > 0.97;
   const ex1 = face * 3 - 3.6;
   const ex2 = face * 3 + 3.6;
@@ -630,11 +682,9 @@ function drawCharacter(i, cx, feetY, opts = {}) {
   } else {
     dot(ex1, -31, 1.9, "#221614");
     dot(ex2, -31, 1.9, "#221614");
-    // Tiny eye sparkle!
     dot(ex1 + 0.6, -31.8, 0.7, "#fff");
     dot(ex2 + 0.6, -31.8, 0.7, "#fff");
     if (i === 1) {
-      // Cute subtle eyelashes
       ctx.strokeStyle = "#221614";
       ctx.lineWidth = 1.1;
       ctx.beginPath();
@@ -643,12 +693,10 @@ function drawCharacter(i, cx, feetY, opts = {}) {
     }
   }
 
-  // Rosy blush cheeks
   ctx.fillStyle = blush ? "rgba(255, 85, 125, 0.62)" : i === 1 ? "rgba(255, 130, 155, 0.38)" : "rgba(255, 140, 150, 0.22)";
   dot(ex1 - 2.2, -27.8, blush ? 3.1 : 2.3, ctx.fillStyle);
   dot(ex2 + 2.2, -27.8, blush ? 3.1 : 2.3, ctx.fillStyle);
 
-  // Mouth (kiss, surprised falling "o", or sweet smile)
   if (kissLips) {
     dot(face * 6.5, -26.8, 2.0, "#ff4d79");
   } else if (!grounded && vy > 320) {
@@ -661,7 +709,6 @@ function drawCharacter(i, cx, feetY, opts = {}) {
     ctx.arc(face * 3, -28.2, 2.6, Math.PI * 0.15, Math.PI * 0.85);
     ctx.stroke();
   }
-
   ctx.restore();
 }
 
@@ -672,14 +719,16 @@ function draw(now) {
   lastFrame = now;
   animT += dt;
   for (let i = 0; i < 2; i++) squash[i] *= Math.pow(0.001, dt);
-  if (toastTimer > 0) toastTimer = Math.max(0, toastTimer - dt);
+  if (bannerTimer > 0) {
+    bannerTimer -= dt;
+    if (bannerTimer <= 0) $("banner").classList.remove("show");
+  }
 
-  if (!state || !plats.length) return;
+  if (!state || !state.pl) return;
   if (!shown) shown = state.p.map((p) => [p[0], p[1]]);
   state.p.forEach((p, i) => {
-    shown[i][0] += (p[0] - shown[i][0]) * 0.42;
-    shown[i][1] += (p[1] - shown[i][1]) * 0.42;
-    // Swing motion trail
+    shown[i][0] += (p[0] - shown[i][0]) * 0.44;
+    shown[i][1] += (p[1] - shown[i][1]) * 0.44;
     if (p[10] && Math.hypot(p[6], p[7]) > 120) {
       trail.push({ x: shown[i][0] + 12, y: shown[i][1] + 20, life: 0.28, col: HOODIE[i] });
     }
@@ -697,7 +746,6 @@ function draw(now) {
 
   ctx.setTransform(S, 0, 0, S, 0, 0);
 
-  // Dynamic twilight -> rose-gold dawn sky
   const climbH = Math.max(0, Math.min(1, (2000 - shown[me][1]) / 1840));
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, `hsl(${245 + climbH * 85}, 52%, ${12 + climbH * 22}%)`);
@@ -705,7 +753,6 @@ function draw(now) {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Twinkling stars
   for (const [a, b, r, ph] of stars) {
     ctx.globalAlpha = (0.4 + 0.5 * Math.sin(animT * 2.1 + ph)) * (1 - climbH * 0.28);
     dot(a * W, ((b * H - cam * 0.14) % H + H) % H, r, "#fff");
@@ -716,7 +763,7 @@ function draw(now) {
   ctx.save();
   ctx.translate(offsetX + sx, -cam + sy);
 
-  // Soft parallax clouds
+  // Parallax clouds
   ctx.fillStyle = `rgba(255, 225, 240, ${0.06 + climbH * 0.08})`;
   for (const cl of clouds) {
     const cx = ((cl[0] * worldW + animT * 10 * cl[3]) % (worldW + 220)) - 110;
@@ -724,23 +771,32 @@ function draw(now) {
     box(cx + 14, cl[1] - 9, cl[2] * 0.65, 16, ctx.fillStyle, 8);
   }
 
-  // Soft glowing fireflies
+  // Drifting warm paper lanterns in Lantern Ridge
+  for (const [lx, ly, ph] of skyLanterns) {
+    const driftY = ly - ((animT * 9 + ph * 20) % 140);
+    const driftX = lx + Math.sin(animT * 0.8 + ph) * 10;
+    ctx.shadowBlur = 14; ctx.shadowColor = "#ffba66";
+    ctx.globalAlpha = 0.72;
+    box(driftX - 6, driftY - 8, 12, 16, "#ffd28a", 4);
+    ctx.shadowBlur = 0;
+  }
+  ctx.globalAlpha = 1;
+
+  // Fireflies
   for (const [fx, fy, ph, amp] of fireflies) {
-    const alpha = 0.25 + 0.45 * Math.sin(animT * 2.5 + ph);
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = 0.25 + 0.45 * Math.sin(animT * 2.5 + ph);
     dot(fx + Math.sin(animT * 0.8 + ph) * amp, fy + Math.cos(animT * 0.6 + ph) * 8, 2.2, "#ffe596");
   }
   ctx.globalAlpha = 1;
 
-  // Romantic Summit crescent moon & fairy-light arch
-  const topPlat = plats[plats.length - 1];
+  // Summit crescent moon & fairy lights
+  const topPlat = state.pl[state.pl.length - 1];
   const moonX = worldW / 2, moonY = topPlat[1] - 118;
   ctx.shadowBlur = 30; ctx.shadowColor = "#ffe8a3";
   dot(moonX, moonY, 34, "#fff2c2");
   ctx.shadowBlur = 0;
   dot(moonX + 11, moonY - 7, 29, `hsl(${245 + climbH * 85}, 52%, ${14 + climbH * 20}%)`);
 
-  // Fairy lights strung between summit lanterns
   ctx.strokeStyle = "rgba(255, 224, 150, 0.45)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -756,30 +812,72 @@ function draw(now) {
     ctx.shadowBlur = 0;
   }
 
-  // Platforms & lanterns
-  const nextCpIdx = plats.findIndex((pl, idx) => idx > state.check && pl[3]);
-  plats.forEach(([px, py, w, cp], i) => {
-    const isSummit = i === plats.length - 1;
-    box(px, py + 6, w, 18, "#472c59", 7);
-    box(px, py, w, 11, isSummit ? "#ffd980" : cp ? "#ffcf6b" : "#7ed08a", 6);
-    if (cp) box(px + 6, py + 2, w - 12, 3, "rgba(255,255,255,0.45)", 2);
+  // Platforms (type: 0 normal, 1 cp, 2 summit, 3 move, 4 bounce, 5 crumble)
+  const nextCpIdx = state.pl.findIndex((pl, idx) => idx > state.check && pl[3]);
+  state.pl.forEach(([px, py, w, cp, type, cState], i) => {
+    if (type === 5 && cState === 2) {
+      // Faint ghost outline while crumbling platform respawns
+      ctx.strokeStyle = "rgba(255,255,255,0.18)";
+      ctx.setLineDash([4, 4]);
+      ctx.strokeRect(px + 2, py + 2, w - 4, 14);
+      ctx.setLineDash([]);
+      return;
+    }
+
+    const jitterX = type === 5 && cState === 1 ? (Math.random() - 0.5) * 4 : 0;
+    const drawX = px + jitterX;
+
+    if (type === 4) {
+      // Fluffy pink bouncy cloud pad!
+      box(drawX, py + 5, w, 16, "#b84f7e", 10);
+      box(drawX, py, w, 12, "#ff99c2", 10);
+      box(drawX + 10, py + 2, w - 20, 4, "#ffe6f0", 4);
+      label("▲ BOUNCE", drawX + w / 2, py + 17, 8, "rgba(255,255,255,0.85)");
+    } else if (type === 3) {
+      // Glowing moving timber/cloud bridge
+      box(drawX, py + 6, w, 16, "#2c4c69", 7);
+      box(drawX, py, w, 11, "#7fd4ff", 6);
+      box(drawX + 8, py + 2, w - 16, 3, "rgba(255,255,255,0.5)", 2);
+    } else if (type === 5) {
+      // Crumbling lavender slate
+      box(drawX, py + 6, w, 16, "#4d3857", 6);
+      box(drawX, py, w, 11, cState === 1 ? "#ffb399" : "#c799e0", 5);
+    } else {
+      const isSummit = type === 2;
+      box(drawX, py + 6, w, 18, "#472c59", 7);
+      box(drawX, py, w, 11, isSummit ? "#ffd980" : cp ? "#ffcf6b" : "#7ed08a", 6);
+      if (cp) box(drawX + 6, py + 2, w - 12, 3, "rgba(255,255,255,0.45)", 2);
+    }
+
     if (cp && i > 0) {
+      const isSummit = type === 2;
       const on = i <= state.check;
       const waitGlow = i === nextCpIdx && state.waitingAt >= 0;
       const pulse = waitGlow ? 16 + 10 * Math.sin(animT * 6) : on ? 22 : 0;
       if (pulse > 0) { ctx.shadowBlur = pulse; ctx.shadowColor = waitGlow ? "#ff9bb3" : "#ffd36b"; }
-      box(px + 12, py - 30, 14, 20, on ? "#ffe08a" : waitGlow ? "#ffc7d6" : "#6c6978", 4);
+      box(drawX + 12, py - 30, 14, 20, on ? "#ffe08a" : waitGlow ? "#ffc7d6" : "#6c6978", 4);
       ctx.shadowBlur = 0;
-      box(px + 18, py - 10, 2, 10, "#333", 1);
+      box(drawX + 18, py - 10, 2, 10, "#333", 1);
       if (isSummit) {
         if (on) { ctx.shadowBlur = 24; ctx.shadowColor = "#ffd36b"; }
-        box(px + w - 26, py - 30, 14, 20, on ? "#ffe08a" : waitGlow ? "#ffc7d6" : "#6c6978", 4);
+        box(drawX + w - 26, py - 30, 14, 20, on ? "#ffe08a" : waitGlow ? "#ffc7d6" : "#6c6978", 4);
         ctx.shadowBlur = 0;
-        box(px + w - 20, py - 10, 2, 10, "#333", 1);
-        label("SUMMIT", px + w / 2, py - 14, 10, on ? "#ffe08a" : "rgba(255,255,255,0.75)");
+        box(drawX + w - 20, py - 10, 2, 10, "#333", 1);
+        label("SUMMIT", drawX + w / 2, py - 14, 10, on ? "#ffe08a" : "rgba(255,255,255,0.75)");
       }
     }
   });
+
+  // Collectible floating love notes 💌
+  if (state.n) {
+    state.n.forEach(([nx, ny, got], idx) => {
+      if (got) return;
+      const bob = Math.sin(animT * 3.5 + idx) * 5;
+      ctx.shadowBlur = 12; ctx.shadowColor = "#ff9bb3";
+      label("💌", nx, ny + bob, 20);
+      ctx.shadowBlur = 0;
+    });
+  }
 
   // Swing motion trail
   for (let i = trail.length - 1; i >= 0; i--) {
@@ -791,74 +889,61 @@ function draw(now) {
   }
   ctx.globalAlpha = 1;
 
-  // Braided rope with true sag, tension glow, and little heart knot in the center!
-  const aPt = [shown[0][0] + 12, shown[0][1] + 20];
-  const bPt = [shown[1][0] + 12, shown[1][1] + 20];
-  const dist = Math.hypot(bPt[0] - aPt[0], bPt[1] - aPt[1]);
-  const ropeLen = state.rope || maxRope;
-  const sag = Math.max(0, ropeLen - dist) * 0.45;
-  const tension = Math.max(0, Math.min(1, (dist - ropeLen * 0.72) / (ropeLen * 0.28)));
-  const vib = tension > 0.85 ? (Math.random() - 0.5) * 1.5 : 0;
-  const ctrlX = (aPt[0] + bPt[0]) / 2;
-  const ctrlY = (aPt[1] + bPt[1]) / 2 + sag + vib;
+  // Rope (only drawn when both players are connected)
+  if (state.both) {
+    const aPt = [shown[0][0] + 12, shown[0][1] + 20];
+    const bPt = [shown[1][0] + 12, shown[1][1] + 20];
+    const dist = Math.hypot(bPt[0] - aPt[0], bPt[1] - aPt[1]);
+    const ropeLen = state.rope || maxRope;
+    const sag = Math.max(0, ropeLen - dist) * 0.45;
+    const tension = Math.max(0, Math.min(1, (dist - ropeLen * 0.72) / (ropeLen * 0.28)));
+    const vib = tension > 0.85 ? (Math.random() - 0.5) * 1.5 : 0;
+    const ctrlX = (aPt[0] + bPt[0]) / 2;
+    const ctrlY = (aPt[1] + bPt[1]) / 2 + sag + vib;
 
-  if (tension > 0.75) { ctx.shadowBlur = 10; ctx.shadowColor = "#ff7a96"; }
-  ctx.strokeStyle = tension > 0.75 ? "#ff7a96" : "#ff3b5c";
-  ctx.lineWidth = 3.5 + tension * 0.8;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(aPt[0], aPt[1]);
-  ctx.quadraticCurveTo(ctrlX, ctrlY, bPt[0], bPt[1]);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  // Subtle braided highlight dashes
-  ctx.strokeStyle = "rgba(255, 225, 232, 0.55)";
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([4, 6]);
-  ctx.beginPath();
-  ctx.moveTo(aPt[0], aPt[1]);
-  ctx.quadraticCurveTo(ctrlX, ctrlY, bPt[0], bPt[1]);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  // Tiny glowing midpoint knot on the rope
-  const midRx = 0.25 * aPt[0] + 0.5 * ctrlX + 0.25 * bPt[0];
-  const midRy = 0.25 * aPt[1] + 0.5 * ctrlY + 0.25 * bPt[1];
-  dot(midRx, midRy, 3.2, "#ffe0e8");
+    if (tension > 0.75) { ctx.shadowBlur = 10; ctx.shadowColor = "#ff7a96"; }
+    ctx.strokeStyle = tension > 0.75 ? "#ff7a96" : "#ff3b5c";
+    ctx.lineWidth = 3.5 + tension * 0.8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(aPt[0], aPt[1]);
+    ctx.quadraticCurveTo(ctrlX, ctrlY, bPt[0], bPt[1]);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
 
-  // Render players — either normal physics OR cinematic Dip Kiss / Hug!
+    ctx.strokeStyle = "rgba(255, 225, 232, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    ctx.moveTo(aPt[0], aPt[1]);
+    ctx.quadraticCurveTo(ctrlX, ctrlY, bPt[0], bPt[1]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const midRx = 0.25 * aPt[0] + 0.5 * ctrlX + 0.25 * bPt[0];
+    const midRy = 0.25 * aPt[1] + 0.5 * ctrlY + 0.25 * bPt[1];
+    dot(midRx, midRy, 3.2, "#ffe0e8");
+  }
+
+  // Players / Dip Kiss / Hug
   if (state.action && state.action.type === "kiss") {
     const { t, midX, midY, face } = state.action;
-    // Smooth ease in -> hold kiss -> ease back up
     const ease = t < 0.28 ? t / 0.28 : t > 0.74 ? (1 - t) / 0.26 : 1;
     const smooth = ease * ease * (3 - 2 * ease);
     const feetY = midY + 36;
-
-    // Romantic spotlight glow behind couple
     const rad = ctx.createRadialGradient(midX, feetY - 22, 6, midX, feetY - 22, 58 + smooth * 14);
     rad.addColorStop(0, `rgba(255, 160, 195, ${0.42 * smooth})`);
     rad.addColorStop(1, "rgba(255, 160, 195, 0)");
     ctx.fillStyle = rad;
     dot(midX, feetY - 22, 72, rad);
 
-    // Kunal (0) leans forward supporting Jaan's back
     drawCharacter(0, midX - face * (9 - smooth * 3), feetY, {
-      face,
-      tilt: face * smooth * 0.26,
-      grounded: true,
-      happyEyes: true,
-      blush: true,
-      kissLips: smooth > 0.65,
-      armAngle: -face * (1.2 + smooth * 0.3)
+      face, tilt: face * smooth * 0.26, grounded: true, happyEyes: true, blush: true,
+      kissLips: smooth > 0.65, armAngle: -face * (1.2 + smooth * 0.3)
     });
-    // Jaan (1) leans gracefully BACK into a dramatic romantic dip kiss!
     drawCharacter(1, midX + face * (8 + smooth * 6), feetY - smooth * 2, {
-      face: -face,
-      tilt: face * smooth * 0.74, // ~42° graceful dip back!
-      grounded: true,
-      happyEyes: true,
-      blush: true,
-      kissLips: smooth > 0.65,
-      armAngle: face * (1.9 + smooth * 0.35) // arm around his neck!
+      face: -face, tilt: face * smooth * 0.74, grounded: true, happyEyes: true, blush: true,
+      kissLips: smooth > 0.65, armAngle: face * (1.9 + smooth * 0.35)
     });
     if (smooth > 0.55) label("💋", midX, feetY - 54 - Math.sin(animT * 6) * 3, 20);
   } else if (state.action && state.action.type === "hug") {
@@ -876,25 +961,23 @@ function draw(now) {
   } else {
     shown.forEach(([px, py], i) => {
       const [, , face, grip, , grounded, vx, vy, wave, blush, swing] = state.p[i];
-      // Slight dynamic lean when running or swinging on the rope!
       const tilt = swing ? Math.max(-0.45, Math.min(0.45, -vx * 0.0014)) : Math.max(-0.14, Math.min(0.14, vx * 0.00055));
       drawCharacter(i, px + 12, py + 36, {
-        face,
-        tilt,
-        vx,
-        vy,
-        grounded: !!grounded,
-        grip: !!grip,
-        wave: !!wave,
-        blush: !!blush,
-        squash: squash[i]
+        face, tilt, vx, vy, grounded: !!grounded, grip: !!grip, wave: !!wave, blush: !!blush, squash: squash[i]
       });
       label(NAMES[i] + (i === me ? " (you)" : ""), px + 12, py - 12, 11);
       if (grip) label("✊", px + 29, py + 24, 12);
     });
+
+    // Save-my-partner cue when the other player is dangling below you!
+    if (state.both && state.p[1 - me][10] && state.p[me][5] && !state.p[me][3]) {
+      const [mx, my] = shown[me];
+      ctx.globalAlpha = 0.7 + 0.3 * Math.sin(animT * 8);
+      label("HOLD GRIP!", mx + 12, my - 28, 10, "#ffd36b");
+      ctx.globalAlpha = 1;
+    }
   }
 
-  // Speech bubbles (from Wave button)
   for (let i = bubbles.length - 1; i >= 0; i--) {
     const bb = bubbles[i];
     bb.life -= dt;
@@ -907,19 +990,16 @@ function draw(now) {
   }
   ctx.globalAlpha = 1;
 
-  // Floating hearts / kisses / sparkles
   for (let i = floaters.length - 1; i >= 0; i--) {
     const f = floaters[i];
     f.life -= dt;
     if (f.life <= 0) { floaters.splice(i, 1); continue; }
     f.y += f.vy * dt;
-    const fx = f.x + Math.sin(animT * 6 + f.phase) * 6;
     ctx.globalAlpha = Math.max(0, f.life / f.max);
-    label(f.glyph, fx, f.y, f.size);
+    label(f.glyph, f.x + Math.sin(animT * 6 + f.phase) * 6, f.y, f.size);
   }
   ctx.globalAlpha = 1;
 
-  // Particles
   for (let i = particles.length - 1; i >= 0; i--) {
     const pt = particles[i];
     pt.life -= dt;
@@ -933,14 +1013,11 @@ function draw(now) {
   ctx.globalAlpha = 1;
   ctx.restore();
 
-  // Right-edge mini climb progress bar
-  const barX = W - 12;
-  const barTop = 62;
-  const barBot = H - 160;
-  const barH = barBot - barTop;
+  // Mini climb progress bar
+  const barX = W - 12, barTop = 62, barBot = H - 160, barH = barBot - barTop;
   if (barH > 80) {
     box(barX - 2, barTop, 4, barH, "rgba(255,255,255,0.22)", 2);
-    plats.forEach(([, py, , cp], i) => {
+    state.pl.forEach(([, py, , cp], i) => {
       if (!cp || i === 0) return;
       const t = Math.max(0, Math.min(1, (2000 - py) / 1840));
       dot(barX, barBot - t * barH, 3.2, i <= state.check ? "#ffe08a" : "rgba(255,255,255,0.45)");
@@ -951,20 +1028,14 @@ function draw(now) {
     });
   }
 
-  // Toast nudge
-  if (toastTimer > 0) {
-    ctx.globalAlpha = Math.min(1, toastTimer * 2);
-    box(W / 2 - 96, 60, 192, 30, "rgba(24, 14, 46, 0.8)", 15);
-    label(toastText, W / 2, 79, 12.5, "#ffe6ee");
-    ctx.globalAlpha = 1;
-  }
-
-  // HUD / End card
+  // HUD
+  $("invite").style.display = state.both ? "none" : "grid";
   if (state.won) {
     $("msg").textContent = "Summit reached together! ✨";
     $("winNote").textContent = FINAL;
     $("stTime").textContent = fmtTime(state.elapsed || 0);
     $("stFalls").textContent = state.falls;
+    $("stNotes").textContent = `${state.notesGot}/${state.notesTotal}`;
     $("stKisses").textContent = state.kisses || 0;
     $("stHugs").textContent = state.hugs || 0;
     $("stHearts").textContent = state.hearts || 0;
@@ -972,15 +1043,15 @@ function draw(now) {
   } else {
     $("winCard").style.display = "none";
     if (!state.both) {
-      $("msg").textContent = `You're ${NAMES[me]} · waiting for ${NAMES[1 - me]}…`;
+      $("msg").textContent = `You're ${NAMES[me]} · practice while waiting!`;
     } else if (state.p[me][10]) {
-      $("msg").textContent = "Swing! Press Jump to launch up ✨";
+      $("msg").textContent = "Swing! Press Jump to launch ✨";
     } else if (state.waitingAt === me) {
       $("msg").textContent = `Waiting for ${NAMES[1 - me]} at the lantern…`;
     } else if (state.waitingAt === 1 - me) {
       $("msg").textContent = `${NAMES[1 - me]} is waiting at the lantern!`;
     } else {
-      $("msg").textContent = `Falls: ${state.falls} · ${fmtTime(state.elapsed || 0)}`;
+      $("msg").textContent = `💌 ${state.notesGot}/${state.notesTotal} · Falls: ${state.falls} · ${fmtTime(state.elapsed || 0)}`;
     }
   }
 }
