@@ -296,7 +296,7 @@ function tone(freq, dur = 0.14, type = "sine", vol = 0.08, slideTo = 0, delay = 
   o.frequency.setValueAtTime(freq, now);
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
   g.gain.setValueAtTime(0.0001, now);
-  g.gain.exponentialRampToValueAtTime(vol, now + 0.016);
+  g.gain.exponentialRampToValueAtTime(vol * 2.2, now + 0.016);
   g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
   o.connect(g);
   g.connect(audioCtx.destination);
@@ -325,6 +325,21 @@ const sfx = {
   fall: () => { tone(240, 0.26, "sawtooth", 0.04, 110); vibe(35); },
   win: () => { [523, 659, 784, 988, 1046].forEach((f, i) => tone(f, 0.5, "triangle", 0.09, 0, i * 0.09)); vibe([30, 50, 30, 50, 80]); }
 };
+
+// phones only allow audio to start when a touch ENDS, not when it begins
+for (const ev of ["touchend", "pointerup", "click"]) addEventListener(ev, unlockAudio, true);
+// lets iPhone play even with the silent switch on (iOS 16.4+)
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+// soft background music
+const TUNE = [262, 330, 392, 494, 392, 330, 220, 262, 330, 392, 330, 262, 175, 220, 262, 330, 262, 220, 196, 247, 294, 392, 294, 247];
+let beat = 0;
+setInterval(() => {
+  if (muted || document.hidden || !audioCtx || audioCtx.state !== "running") return;
+  const f = TUNE[beat % TUNE.length];
+  tone(f * 2, 0.5, "sine", 0.025);
+  if (beat % 6 === 0) tone(f / 2, 2.2, "triangle", 0.04);
+  beat++;
+}, 380);
 
 $("mute").onclick = () => { unlockAudio(); muted = !muted; $("mute").textContent = muted ? "🔇" : "🔊"; };
 
